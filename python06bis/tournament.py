@@ -1,12 +1,15 @@
-from ex3 import *
-from ex4 import *
+from ex3 import CreatureFactory, FlameFactory, TransformCreatureFactory
+from ex4 import (
+    AggressiveStrategy, BattleStrategy, InvalidStrategyError, NormalStrategy,
+)
+
 
 def battle(
     opponents: list[tuple[CreatureFactory, BattleStrategy]]
 ) -> None:
     print("*** Tournament ***")
     print(f"{len(opponents)} opponents involved")
-    #bu döngünün amacı her rakip birbiriyle bir kez denk gelecek
+    # bu döngünün amacı her rakip birbiriyle bir kez denk gelecek
     for i in range(len(opponents)):
         for j in range(i+1, len(opponents)):
             first_factory, first_strategy = opponents[i]
@@ -24,7 +27,8 @@ def battle(
             except InvalidStrategyError as error:
                 print(f"Battle error, aborting tournament: {error}")
                 return
-            
+
+
 def main() -> None:
     print("Tournament 0 (basic)")
     print("[ (Flameling+Normal), (Shiftling+Aggressive) ]")

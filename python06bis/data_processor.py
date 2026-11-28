@@ -1,35 +1,37 @@
 from abc import ABC, abstractmethod
-from typing import Any#metodun herhangi bir türde veri olabileceğini belirtir
+# metodun herhangi bir türde veri olabileceğini belirtir
+from typing import Any
 
 
 class DataProcessor(ABC):
     def __init__(self) -> None:
-        self._data: list[str] = []#işlenmiş verileri burda saklayacağız
-        self._next_rank: int = 0#çıkarılan her veriye sıra numarası verilir
-        """_def __init__ içersinde tanımlanmsının sebebi: 
-        Eğer _data class seviyesinde tanımlansaydı, bütün 
+        self._data: list[str] = []  # işlenmiş verileri burda saklayacağız
+        self._next_rank: int = 0  # çıkarılan her veriye sıra numarası verilir
+        """_def __init__ içersinde tanımlanmsının sebebi:
+        Eğer _data class seviyesinde tanımlansaydı, bütün
         processor nesneleri aynı listeyi paylaşabilirdi.
-        __init__() içinde tanımlayınca her nesne oluşturulduğunda 
+        __init__() içinde tanımlayınca her nesne oluşturulduğunda
         yeni ve bağımsız liste oluşur.
         """
-    
+
     @abstractmethod
     def validate(self, data: Any) -> bool:
         pass
-    
+
     @abstractmethod
     def ingest(self, data: Any) -> None:
         pass
-    
+
     def output(self) -> tuple[int, str]:
         if not self._data:
             raise IndexError("No data available")
-        
+
         value: str = self._data.pop(0)
         rank: int = self._next_rank
         self._next_rank += 1
         return (rank, value)
-    
+
+
 NumericValue = int | float
 NumericData = NumericValue | list[NumericValue]
 TextData = str | list[str]
@@ -41,23 +43,25 @@ class NumericProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
         if isinstance(data, (int, float)):
             return True
-    
+
         if isinstance(data, list):
             return all(
                 isinstance(item, (int, float))
                 for item in data
             )
         return False
+
     def ingest(self, data: NumericData) -> None:
         if not self.validate(data):
             raise ValueError("Improper numeric data")
-        
-        if isinstance(data, list):#sadece validationa güvenmiyoruz kendimz de tip kontrolü yapıyoruz
+
+        # sadece validationa güvenmiyoruz kendimz de tip kontrolü yapıyoruz
+        if isinstance(data, list):
             for item in data:
                 self._data.append(str(item))
         else:
             self._data.append(str(data))
-            
+
 
 class TextProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
@@ -81,7 +85,8 @@ class TextProcessor(DataProcessor):
                 self._data.append(item)
         else:
             self._data.append(data)
-            
+
+
 class LogProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
         if isinstance(data, dict):
@@ -97,11 +102,8 @@ class LogProcessor(DataProcessor):
         return False
 
     def _is_valid_log_entry(self, data: dict[Any, Any]) -> bool:
-        required_keys: set[str] = {"log_level", "log_message"}
-
         return (
-            set(data.keys()) >= required_keys
-            and all(isinstance(key, str) for key in data)
+            all(isinstance(key, str) for key in data)
             and all(isinstance(value, str) for value in data.values())
         )
 
@@ -116,10 +118,15 @@ class LogProcessor(DataProcessor):
             self._add_log_entry(data)
 
     def _add_log_entry(self, data: LogEntry) -> None:
+        if "log_level" not in data or "log_message" not in data:
+            self._data.append(str(data))
+            return
+
         log_level: str = data["log_level"]
         log_message: str = data["log_message"]
         self._data.append(f"{log_level}: {log_message}")
-        
+
+
 def main() -> None:
     print("=== Code Nexus - Data Processor ===")
 
@@ -152,6 +159,7 @@ def main() -> None:
         print(f"Numeric value {index}: {value}")
 
     print("Testing Text Processor...")
+    print(f"Trying to validate input 'Hello': {text.validate('Hello')}")
     print(f"Trying to validate input '42': {text.validate(42)}")
     print("Processing data: ['Hello', 'Nexus', 'World']")
     text.ingest(["Hello", "Nexus", "World"])
@@ -169,6 +177,9 @@ def main() -> None:
         "{'log_level': 'ERROR', "
         "'log_message': 'Unauthorized access!!'}]"
     )
+
+    valid_log = {"log_level": "INFO", "log_message": "Ready"}
+    print(f"Trying to validate a valid log: {log.validate(valid_log)}")
 
     log.ingest(
         [
@@ -191,4 +202,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    

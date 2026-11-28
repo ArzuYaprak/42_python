@@ -3,9 +3,13 @@ from abc import ABC, abstractmethod
 from ex3.creature import Creature
 from ex3.capabilities import TransformCapability
 
+
 class InvalidStrategyError(Exception):
-    pass#Exception sınıfından miras alarak bu duruma özel bir hata türü oluşturuyoruz.
-        #Ek davranış gerekmediği için gövdesinde pass yeterli.
+    # Exception sınıfından miras alarak bu duruma özel bir hata türü
+    # oluşturuyoruz.
+    pass
+    # Ek davranış gerekmediği için gövdesinde pass yeterli.
+
 
 class BattleStrategy(ABC):
     @abstractmethod
@@ -16,9 +20,13 @@ class BattleStrategy(ABC):
     def act(self, creature: Creature) -> None:
         ...
 
+
 class NormalStrategy(BattleStrategy):
     def is_valid(self, creature: Creature) -> bool:
-        return isinstance(creature, Creature)#isinstance(), bir nesnenin belirtilen sınıfa veya o sınıftan türeyen bir sınıfa ait olup olmadığını kontrol eder. Sonuç True veya False olur.
+        # isinstance(), bir nesnenin belirtilen sınıfa veya o sınıftan türeyen
+        # bir sınıfa ait olup olmadığını kontrol eder. Sonuç True veya False
+        # olur.
+        return isinstance(creature, Creature)
 
     def act(self, creature: Creature) -> None:
         if not self.is_valid(creature):
@@ -27,7 +35,8 @@ class NormalStrategy(BattleStrategy):
             )
 
         print(creature.attack())
-        
+
+
 class AggressiveStrategy(BattleStrategy):
     def is_valid(self, creature: Creature) -> bool:
         return isinstance(creature, TransformCapability)
@@ -40,5 +49,7 @@ class AggressiveStrategy(BattleStrategy):
             )
 
         print(creature.transform())
-        print(creature.attack())
-        print(creature.revert())
+        try:
+            print(creature.attack())
+        finally:
+            print(creature.revert())

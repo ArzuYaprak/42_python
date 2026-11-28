@@ -1,16 +1,18 @@
-from ex3 import*
+from ex3 import CreatureFactory, FlameFactory, TransformCreatureFactory
 
-def test_factory(factory: CreatureFactory):
+
+def test_factory(factory: CreatureFactory) -> None:
     print("Testing factory")
-    
+
     base = factory.create_base()
     print(base.describe())
     print(base.attack())
-    
+
     evolved = factory.create_evolved()
     print(evolved.describe())
     print(evolved.attack())
-    
+
+
 def battle(
     first_factory: CreatureFactory,
     second_factory: CreatureFactory,
@@ -26,6 +28,8 @@ def battle(
     print("fight!")
     print(first.attack())
     print(second.attack())
+
+
 def main() -> None:
     flame_factory = FlameFactory()
     transform_factory = TransformCreatureFactory()

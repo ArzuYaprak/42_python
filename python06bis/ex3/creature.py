@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 
 class Creature(ABC):
-    def __init__(self, name: str, creature_type: str) -> None:#__init__(): Oluşturulan yaratığın adını ve türünü saklar.
+    def __init__(self, name: str, creature_type: str) -> None:
         self.name = name
         self.creature_type = creature_type
 

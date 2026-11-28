@@ -4,38 +4,41 @@ from typing import Any, Protocol
 
 class DataProcessor(ABC):
     def __init__(self) -> None:
-        self._data: list[str] = []#işlenmiş verileri burda saklayacağız işlendikçe popla çıkaracağımız için bize aslında remaining kıdmını veriyor
-        self._next_rank: int = 0#çıkarılan her veriye sıra numarası verilir
-        """_def __init__ içersinde tanımlanmsının sebebi: 
-        Eğer _data class seviyesinde tanımlansaydı, bütün 
+        # işlenmiş verileri burda saklayacağız işlendikçe popla çıkaracağımız
+        # için bize aslında remaining kıdmını veriyor
+        self._data: list[str] = []
+        self._next_rank: int = 0  # çıkarılan her veriye sıra numarası verilir
+        """_def __init__ içersinde tanımlanmsının sebebi:
+        Eğer _data class seviyesinde tanımlansaydı, bütün
         processor nesneleri aynı listeyi paylaşabilirdi.
-        __init__() içinde tanımlayınca her nesne oluşturulduğunda 
+        __init__() içinde tanımlayınca her nesne oluşturulduğunda
         yeni ve bağımsız liste oluşur.
         """
-    
+
     @abstractmethod
     def validate(self, data: Any) -> bool:
         pass
-    
+
     @abstractmethod
     def ingest(self, data: Any) -> None:
         pass
-    
+
     def output(self) -> tuple[int, str]:
         if not self._data:
             raise IndexError("No data available")
-        
+
         value: str = self._data.pop(0)
         rank: int = self._next_rank
         self._next_rank += 1
         return (rank, value)
-    
+
     def number_remaining_data(self) -> int:
-            return len(self._data)
-            
+        return len(self._data)
+
     def number_total_data(self) -> int:
         return self._next_rank + len(self._data)
-    
+
+
 NumericValue = int | float
 NumericData = NumericValue | list[NumericValue]
 TextData = str | list[str]
@@ -47,23 +50,25 @@ class NumericProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
         if isinstance(data, (int, float)):
             return True
-    
+
         if isinstance(data, list):
             return all(
                 isinstance(item, (int, float))
                 for item in data
             )
         return False
+
     def ingest(self, data: NumericData) -> None:
         if not self.validate(data):
             raise ValueError("Improper numeric data")
-        
-        if isinstance(data, list):#sadece validationa güvenmiyoruz kendimz de tip kontrolü yapıyoruz
+
+        # sadece validationa güvenmiyoruz kendimz de tip kontrolü yapıyoruz
+        if isinstance(data, list):
             for item in data:
                 self._data.append(str(item))
         else:
             self._data.append(str(data))
-            
+
 
 class TextProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
@@ -87,7 +92,8 @@ class TextProcessor(DataProcessor):
                 self._data.append(item)
         else:
             self._data.append(data)
-            
+
+
 class LogProcessor(DataProcessor):
     def validate(self, data: Any) -> bool:
         if isinstance(data, dict):
@@ -103,11 +109,8 @@ class LogProcessor(DataProcessor):
         return False
 
     def _is_valid_log_entry(self, data: dict[Any, Any]) -> bool:
-        required_keys: set[str] = {"log_level", "log_message"}
-
         return (
-            set(data.keys()) >= required_keys
-            and all(isinstance(key, str) for key in data)
+            all(isinstance(key, str) for key in data)
             and all(isinstance(value, str) for value in data.values())
         )
 
@@ -122,17 +125,22 @@ class LogProcessor(DataProcessor):
             self._add_log_entry(data)
 
     def _add_log_entry(self, data: LogEntry) -> None:
+        if "log_level" not in data or "log_message" not in data:
+            self._data.append(str(data))
+            return
+
         log_level: str = data["log_level"]
         log_message: str = data["log_message"]
         self._data.append(f"{log_level}: {log_message}")
-        
+
+
 class DataStream:
     def __init__(self) -> None:
         self._processors: list[DataProcessor] = []
-        
+
     def register_processor(self, proc: DataProcessor) -> None:
         self._processors.append(proc)
-        
+
     def process_stream(self, stream: list[Any]) -> None:
         for data in stream:
             handled = False
@@ -148,7 +156,7 @@ class DataStream:
                     "DataStream error - Can't process element in stream: "
                     f"{data}"
                 )
-                
+
     def print_processors_stats(self) -> None:
         print("== DataStream statistics ==")
 
@@ -157,8 +165,11 @@ class DataStream:
             return
 
         for proc in self._processors:
-            name = type(proc).__name__.replace("Processor", " Processor")#processor un öncesine boşlk bıralmak için NumericProcessor -> Numeric Processor olur
-            #type(proc) nesnenin sınıfını bulur, .__name__. o sınıfın adını metin olrak verir
+            # processor un öncesine boşlk bıralmak için NumericProcessor ->
+            # Numeric Processor olur
+            name = type(proc).__name__.replace("Processor", " Processor")
+            # type(proc) nesnenin sınıfını bulur, .__name__. o sınıfın adını
+            # metin olrak verir
             total = proc.number_total_data()
             remaining = proc.number_remaining_data()
 
@@ -166,33 +177,43 @@ class DataStream:
                 f"{name}: total {total} items processed, "
                 f"remaining {remaining} on processor"
             )
-            
+
     def output_pipeline(self, nb: int, plugin: "ExportPlugin") -> None:
         for proc in self._processors:
             data: list[tuple[int, str]] = []
-            count = min(nb, proc.number_remaining_data())#işlemcide 2 varsa 3 çıkarmayaım diye, outputu çağırıp hata almayalım diye
+            # işlemcide 2 varsa 3 çıkarmayaım diye, outputu çağırıp hata
+            # almayalım diye
+            count = min(nb, proc.number_remaining_data())
             for _ in range(count):
                 data.append(proc.output())
-                
-            plugin.process_output(data)#listeyi eklentiye gönderiyoruz
-            
+
+            plugin.process_output(data)  # listeyi eklentiye gönderiyoruz
+
+
 class ExportPlugin(Protocol):
     def process_output(self, data: list[tuple[int, str]]) -> None:
-        ...#metodun uygulamasını protokol içeisinde vermiyoruz
+        ...  # metodun uygulamasını protokol içeisinde vermiyoruz
+
+
 class CSVExporter:
     def process_output(self, data: list[tuple[int, str]]) -> None:
         fields: list[str] = []
-        
-        for _, value in data:#subjecte rank yani sıra numaraları kullanılmadığı için _ dedik
-            if any(char in value for char in ',\"\r\n'):#bu metinde bu karakterlerden en az biri var mı (bu karakterler karakterin içerisinde)diye kontrol ediyor.any kontrollerden en az biri varsa true döndürür
+
+        # subjecte rank yani sıra numaraları kullanılmadığı için _ dedik
+        for _, value in data:
+            # bu metinde bu karakterlerden en az biri var mı (bu karakterler
+            # karakterin içerisinde)diye kontrol ediyor.any kontrollerden en az
+            # biri varsa true döndürür
+            if any(char in value for char in ',\"\r\n'):
                 value = value.replace('"', '""')
                 value = f'"{value}"'
-                
+
             fields.append(value)
-            
+
         print("CSV Output:")
         print(",".join(fields))
-        
+
+
 class JSONExporter:
     def _escape(self, value: str) -> str:
         result = ""
@@ -208,17 +229,20 @@ class JSONExporter:
                 result += char
 
         return result
+
     def process_output(self, data: list[tuple[int, str]]) -> None:
         items: list[str] = []
-        
+
         for rank, value in data:
             escape_value = self._escape(value)
             item = f'"item_{rank}": "{escape_value}"'
             items.append(item)
-        result = "{" + ", ".join(items) + "}"#Çiftleri virgülle birleştir ve süslü parantezlerin içine koy
+        # Çiftleri virgülle birleştir ve süslü parantezlerin içine koy
+        result = "{" + ", ".join(items) + "}"
         print("JSON Output:")
         print(result)
-            
+
+
 def main() -> None:
     print("=== Code Nexus - Data Pipeline ===\n")
 
@@ -290,4 +314,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    

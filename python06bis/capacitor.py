@@ -27,7 +27,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    
+
 """Dönüşebilen fabrikanın hem temel hem gelişmiş yaratığı için sırayla:
 1. Açıklamayı göster.
 2. Normal saldırıyı göster.
